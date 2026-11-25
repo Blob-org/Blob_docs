@@ -71,6 +71,7 @@ nav:
       - decisions/0007-loki-instead-of-elk.md
       - decisions/0008-repo-per-service.md
       - decisions/0009-totp-mfa.md
+      - decisions/0010-async-upload-notifications.md
   - API:
       - Using the API: api/index.md
       - Auth API reference: api/auth.md

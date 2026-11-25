@@ -41,6 +41,8 @@ If S3 fails at step 5 or 6, the response is `502 { error: "Storage unavailable" 
 
 The full hop-by-hop flow, including the size limits before Blob_storage, is in [Request flow](request-flow.md).
 
+Because the upload is synchronous, its response is how the user learns it finished. [ADR 0010](../decisions/0010-async-upload-notifications.md) describes when and how this becomes direct-to-S3 uploads with async notifications.
+
 ## Listing
 
 `GET /files`:

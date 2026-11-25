@@ -53,3 +53,4 @@ Bad:
 | [0007](0007-loki-instead-of-elk.md) | Loki and Grafana for logs instead of ELK | Accepted, 2026-10-30 |
 | [0008](0008-repo-per-service.md) | One Git repo per service | Accepted, 2026-10-05 |
 | [0009](0009-totp-mfa.md) | Optional TOTP multi-factor authentication with recovery codes | Accepted, 2026-11-17 |
+| [0010](0010-async-upload-notifications.md) | Keep uploads synchronous for now; switch to direct-to-S3 uploads with event notifications when the triggers are met | Proposed, 2026-11-25 |
