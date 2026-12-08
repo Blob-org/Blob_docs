@@ -29,6 +29,9 @@ jobs:
       - name: Test the PR issue check script
         run: bun test scripts
 
+      - name: Test the pre-commit review hook
+        run: bun test ./.claude/hooks
+
       - name: Install MkDocs
         run: pip install -r requirements.txt
 
