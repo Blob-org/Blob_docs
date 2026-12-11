@@ -2,7 +2,7 @@
 
 Blob is a small file storage system. A user signs up, signs in, uploads files, sees a list of their own files and downloads them again. Nobody else can see a user's files.
 
-It is a set of Bun microservices, one per repo, plus a Next.js web app and a local log stack. This site covers what spans repos. Each repo's README covers how to run, test and change that repo.
+It is a set of Bun microservices, one per repo, plus a Next.js web app, a local log stack and an end-to-end test suite. This site covers what spans repos. Each repo's README covers how to run, test and change that repo.
 
 New here? Start with [Getting started](getting-started.md).
 
@@ -53,8 +53,9 @@ The main points:
 | auth_service | Sign-up, login, JWT access tokens, rotating refresh cookies, JWKS. Stores users in SQLite. | 4000 | [README](https://github.com/Blob-org/Blob_auth#readme) |
 | Blob_storage | Upload, list and download files in S3. Verifies access tokens. | 3000 (S3Mock: 9090) | [README](https://github.com/Blob-org/Blob_storage#readme) |
 | Blob_observability | Local log stack: Grafana Alloy, Loki and Grafana with a ready-made dashboard. | 3001 (Grafana), 3100 (Loki), 12345 (Alloy) | [README](https://github.com/Blob-org/Blob_observability#readme) |
+| Blob_e2e | Playwright end-to-end tests of the four services together, by business scenario, and the dashboard of their results. Private. | 4173 (dashboard, local only) | [README](https://github.com/Blob-org/Blob_e2e#readme) |
 
-Loki and Alloy bind to `127.0.0.1` only. All other ports are published on every interface.
+Loki, Alloy and the e2e dashboard bind to `127.0.0.1` only. All other ports are published on every interface.
 
 ## Where to go next
 
@@ -64,5 +65,6 @@ Loki and Alloy bind to `127.0.0.1` only. All other ports are published on every 
 | Call the API | [Using the API](api/index.md) |
 | Understand why it is built this way | [Decisions](decisions/index.md) |
 | Fix something that broke | [Runbooks](runbooks/index.md) |
+| Check that the services work together | [End-to-end tests](testing/end-to-end.md) |
 | Look at logs and dashboards | [Observability](operations/observability.md) |
 | Open a PR | [Contributing](contributing.md) |
