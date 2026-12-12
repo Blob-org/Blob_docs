@@ -71,6 +71,9 @@ nav:
       - decisions/0007-loki-instead-of-elk.md
       - decisions/0008-repo-per-service.md
       - decisions/0009-totp-mfa.md
+      - decisions/0010-e2e-tests-in-own-repo.md
+  - Testing:
+      - End-to-end tests: testing/end-to-end.md
   - API:
       - Using the API: api/index.md
       - Auth API reference: api/auth.md
@@ -83,6 +86,7 @@ nav:
       - Refresh token reuse: runbooks/refresh-token-reuse.md
       - MFA lockout: runbooks/mfa-lockout.md
       - Upload rejected or cut off: runbooks/upload-too-large.md
+      - E2E run failed: runbooks/e2e-failed.md
       - Rotate the JWT key: runbooks/rotate-jwt-key.md
       - Rotate S3 keys: runbooks/rotate-s3-keys.md
   - Operations:

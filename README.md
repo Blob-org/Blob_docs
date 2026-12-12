@@ -9,6 +9,7 @@ Documentation for the whole Blob storage system: how the services fit together, 
 | [Blob_api_gateway](https://github.com/Blob-org/Blob_api_gateway) | Single entry point: routing, rate limits, request ids |
 | [Blob_frontend](https://github.com/Blob-org/Blob_frontend) | Next.js web app |
 | [Blob_observability](https://github.com/Blob-org/Blob_observability) | Loki + Grafana log stack for local development |
+| [Blob_e2e](https://github.com/Blob-org/Blob_e2e) | Playwright end-to-end tests and the business-scenario dashboard (private) |
 
 ## What goes where
 

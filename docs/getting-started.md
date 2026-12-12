@@ -27,6 +27,12 @@ for repo in Blob_auth Blob_storage Blob_api_gateway Blob_frontend Blob_observabi
 done
 ```
 
+To run the [end-to-end tests](testing/end-to-end.md) too, clone Blob_e2e into the same folder. It's private, so you need access first:
+
+```bash
+git clone https://github.com/Blob-org/Blob_e2e.git
+```
+
 ## Run everything with Docker
 
 ### 1. Create auth_service's keys
@@ -219,3 +225,4 @@ To collect these logs in Grafana you need Docker: Blob_observability only reads 
 - [Request flow](architecture/request-flow.md): what happens between the browser and S3.
 - [Using the API](api/index.md): the endpoints and how to call them.
 - [Runbooks](runbooks/index.md): what to do when it breaks, for example [Gateway returns 502](runbooks/gateway-502.md).
+- [End-to-end tests](testing/end-to-end.md): check the whole system in a browser. Blob_e2e expects the repos in the folders cloned above.

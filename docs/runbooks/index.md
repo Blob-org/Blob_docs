@@ -31,6 +31,7 @@ Each runbook also has a tip pointing at the Grafana panel or LogQL query that sh
 | [Gateway returns 502](gateway-502.md) | Calls fail with `502 {"error":"Upstream unavailable"}`, or the frontend's `/api/*` gives 500 |
 | [CORS error or signed out after reload](cors-or-signed-out.md) | The browser console shows a CORS error, or users lose their session on every reload |
 | [Upload rejected or cut off](upload-too-large.md) | Uploads fail with 413, or stored files are smaller than the original |
+| [E2E run failed](e2e-failed.md) | The E2E workflow in Blob_e2e is red, or its dashboard shows a scenario as broken or flaky |
 | [S3 unreachable](s3-unreachable.md) | Blob calls fail with `502 {"error":"Storage unavailable"}` |
 | [Refresh token reuse alert](refresh-token-reuse.md) | auth logs `refresh token reuse detected`, or a user was signed out everywhere |
 | [MFA lockout](mfa-lockout.md) | A user lost their authenticator app and recovery codes, or every MFA user suddenly fails the code step |

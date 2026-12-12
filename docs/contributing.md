@@ -1,10 +1,10 @@
 # Contributing
 
-The system is six repos (five services and stacks, plus these docs). They share one set of PR rules, one log format and one Docker network. This page covers the rules, how to add a service, and when to update these docs.
+The system is seven repos (five services and stacks, the end-to-end tests, plus these docs). They share one set of PR rules, one log format and one Docker network. This page covers the rules, how to add a service, and when to update these docs.
 
 ## PR rules
 
-`main` is protected in every repo: changes reach it only through a pull request, and the required checks must pass.
+`main` is protected in every repo except Blob_e2e: changes reach it only through a pull request, and the required checks must pass. Blob_e2e is private, and GitHub's free plan has no branch protection for private repos, so there the same rules are kept by convention.
 
 | Rule | Example |
 | --- | --- |
@@ -43,16 +43,19 @@ The branch-name pattern:
 | Blob_storage | **Lint, typecheck, test** | The same as Blob_auth. Runs on PRs and pushes to `main` only. |
 | Blob_observability | **Validate, smoke test** | `scripts/validate.sh`, then `scripts/smoke.sh --down` (starts the stack and checks a log line reaches Loki) |
 | Blob_docs | **Build** | `./scripts/fetch-openapi.sh`, `mkdocs build --strict`, markdownlint |
+| Blob_e2e | **Lint, typecheck, test** | `bunx biome ci .`, `bun run typecheck`, `bun run test` (the dashboard and script unit tests), `bunx playwright test --list`, and the review-gate hook tests |
+
+Blob_e2e also runs **E2E** (`e2e.yml`) on every Blob_e2e PR: it starts all four services and runs the whole Playwright suite. Treat it as advisory: a red run can come from a service's `main` rather than the PR. See [End-to-end tests](testing/end-to-end.md).
 
 !!! note "Blob_storage has three, not four"
     Blob_storage has no `branch-name.yml` and its pre-push hook doesn't check the branch name, so only labels, issue and CI apply there. Name the branch the same way anyway.
 
 ### Local hooks
 
-The four Bun repos (Blob_auth, Blob_storage, Blob_api_gateway, Blob_frontend) use Husky. On commit, `lint-staged` runs Biome on the staged files. On push, the hook runs `bun run typecheck && bun test`, and, except in Blob_storage, rejects a badly named branch first. Don't skip them with `--no-verify`: CI runs the same checks. Blob_observability and Blob_docs have no hooks: run their checks yourself before pushing.
+The five Bun repos (Blob_auth, Blob_storage, Blob_api_gateway, Blob_frontend, Blob_e2e) use Husky. On commit, `lint-staged` runs Biome on the staged files. On push, the hook runs `bun run typecheck && bun test` (`bun run test` in Blob_e2e), and, except in Blob_storage, rejects a badly named branch first. Don't skip them with `--no-verify`: CI runs the same checks. Blob_observability and Blob_docs have no hooks: run their checks yourself before pushing.
 
 ```bash
-bun run lint:fix && bun run typecheck && bun test        # Bun repos
+bun run lint:fix && bun run typecheck && bun test        # Bun repos (Blob_e2e: bun run test)
 ./scripts/validate.sh                                    # Blob_observability
 ./scripts/fetch-openapi.sh && mkdocs build --strict && npx markdownlint-cli2 "docs/**/*.md"   # Blob_docs
 ```
@@ -72,7 +75,7 @@ It follows the same rules as this page, so the PR passes on the first try.
 
 ## Adding a service
 
-A new service has to fit into four things: the log contract, the compose setup, the gateway, and the log stack. Use Blob_storage or Blob_auth as the template.
+A new service has to fit into five things: the log contract, the compose setup, the gateway, the log stack and the end-to-end tests. Use Blob_storage or Blob_auth as the template.
 
 ### 1. Follow the log contract
 
@@ -141,7 +144,17 @@ In Blob_observability:
 - add the container name to the dashboard's **Service** variable in `grafana/dashboards/blob-system.json` (both `query` and `allValue`),
 - run `./scripts/validate.sh`.
 
-### 5. Document it
+### 5. Add it to the end-to-end tests
+
+In Blob_e2e:
+
+- in `stack/env.sh`, add a `<NAME>_DIR` default (`$E2E_ROOT/../<Repo>`), the service in `SERVICES` (after auth, which creates the network) and in `service_dir`,
+- add its health URL to `stack/up.sh`,
+- add its folder to `SERVICE_DIRS` in `tests/support/env.ts` and to `metadata.services` in `playwright.config.ts`, so the dashboard shows which commit was tested,
+- add a checkout of its repo to `.github/workflows/e2e.yml`, with a `<name>_ref` input,
+- write tests for the business flows it adds, with a scenario tag and `test.step`s; see [Adding a scenario](testing/end-to-end.md#adding-a-scenario).
+
+### 6. Document it
 
 Open a PR here with the new architecture details, an `openapi.yaml` fetch line in `scripts/fetch-openapi.sh`, a reference page, and the nav entry in `mkdocs.yml`.
 
@@ -160,5 +173,6 @@ The service READMEs cover how to run and change one repo. This site covers what 
 | A design decision | A new ADR in `docs/decisions/`. Don't rewrite an accepted one: supersede it. |
 | How something fails or is fixed | The matching runbook in `docs/runbooks/` |
 | PR rules, checks or hooks | This page |
+| A frontend message key, role or flow; a status code, error `code` or port the end-to-end tests check | A matching PR in Blob_e2e; see [When a service change needs a test change](testing/end-to-end.md#when-a-service-change-needs-a-test-change) |
 
 Reference the service PR in the docs PR, and keep the docs PR to facts that are true on `main` once both merge.
