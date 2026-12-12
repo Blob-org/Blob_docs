@@ -72,6 +72,7 @@ nav:
       - decisions/0008-repo-per-service.md
       - decisions/0009-totp-mfa.md
       - decisions/0010-e2e-tests-in-own-repo.md
+      - decisions/0012-direct-to-s3-multipart-uploads.md
   - Testing:
       - End-to-end tests: testing/end-to-end.md
   - API:
