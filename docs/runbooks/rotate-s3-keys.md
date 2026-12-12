@@ -41,7 +41,7 @@ Use this runbook when:
 aws iam delete-access-key --user-name <blob-user> --access-key-id <leaked-key-id>
 ```
 
-Then check CloudTrail for what the key did. The IAM policy only allows `s3:PutObject` and `s3:GetObject` on `files/*` and `s3:ListBucket` for that prefix, so the exposure is the files in the bucket.
+Then check CloudTrail for what the key did. The IAM policy only allows object and multipart-upload actions on `files/*` (put, get, delete, abort, list parts), listing that prefix, and listing in-progress uploads, so the exposure is the files in the bucket: they can be read, overwritten or deleted.
 
 **A planned rotation**, and the rest of a leak response:
 

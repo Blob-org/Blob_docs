@@ -45,7 +45,7 @@ aws s3api get-public-access-block --bucket "$BUCKET" --profile admin   # all fou
 
 ## 4. A service user with the least-privilege policy
 
-The service gets its own IAM user with only what Blob_storage does: write and read objects under `files/`, and list that prefix. This is the policy from Blob_storage's README.
+The service gets its own IAM user with only what Blob_storage does: write, read and delete objects under `files/`, run multipart uploads there, and list that prefix. This is the policy from Blob_storage's README.
 
 1. IAM → Users → **Create user**, for example `blob-storage-service`, without console access.
 2. On the user, **Add permissions → Create inline policy**, JSON tab, and paste this with your bucket name instead of `<bucket>`:
@@ -56,7 +56,13 @@ The service gets its own IAM user with only what Blob_storage does: write and re
       "Statement": [
         {
           "Effect": "Allow",
-          "Action": ["s3:PutObject", "s3:GetObject"],
+          "Action": [
+            "s3:PutObject",
+            "s3:GetObject",
+            "s3:DeleteObject",
+            "s3:AbortMultipartUpload",
+            "s3:ListMultipartUploadParts"
+          ],
           "Resource": "arn:aws:s3:::<bucket>/files/*"
         },
         {
@@ -64,6 +70,11 @@ The service gets its own IAM user with only what Blob_storage does: write and re
           "Action": "s3:ListBucket",
           "Resource": "arn:aws:s3:::<bucket>",
           "Condition": { "StringLike": { "s3:prefix": "files/*" } }
+        },
+        {
+          "Effect": "Allow",
+          "Action": "s3:ListBucketMultipartUploads",
+          "Resource": "arn:aws:s3:::<bucket>"
         }
       ]
     }
@@ -73,11 +84,17 @@ The service gets its own IAM user with only what Blob_storage does: write and re
 
 | Statement | Why the service needs it |
 | --- | --- |
-| `s3:PutObject` on `files/*` | Upload writes the file and its `.json` record. |
-| `s3:GetObject` on `files/*` | Reading records, checking they exist, and signing download links. A presigned URL only works if the signer may `GetObject`. |
-| `s3:ListBucket` with `s3:prefix` `files/*` | `GET /files` lists the caller's `files/<user>/` prefix. |
+| `s3:PutObject` on `files/*` | `POST /upload`, and starting, uploading parts of and completing a multipart upload. A presigned part URL only works if the signer may `PutObject`. |
+| `s3:GetObject` on `files/*` | Download links, the checksum consumer, and checking an object's size or existence. A presigned URL only works if the signer may `GetObject`. |
+| `s3:DeleteObject` on `files/*` | Deleting a file, account erasure, and removing a multipart object whose size doesn't match. |
+| `s3:AbortMultipartUpload` on `files/*` | Cancelling an upload, the expiry sweeper, and erasure. |
+| `s3:ListMultipartUploadParts` on `files/*` | Completing and resuming an upload: the part list comes from S3, not the browser. |
+| `s3:ListBucket` with `s3:prefix` `files/*` | `GET /files` and erasure list the caller's `files/<user>/` prefix. |
+| `s3:ListBucketMultipartUploads` on the bucket | Erasure aborts every open upload under the user's prefix, including ones no database row knows about. |
 
-No delete, no bucket settings, nothing outside `files/`.
+No bucket settings and nothing outside `files/`. Without the delete and multipart permissions, large uploads fail to complete and deleting a file or an account fails with `AccessDenied`.
+
+`scripts/configure-bucket.ts` (bucket CORS and the cleanup rule for abandoned uploads, [ADR 0012](../decisions/0012-direct-to-s3-multipart-uploads.md)) needs `s3:PutBucketCORS` and `s3:PutLifecycleConfiguration`. Run it once with your admin profile, never with the service's key.
 
 !!! note "Later: a role instead of keys"
     When the service runs on AWS (ECS, EC2), attach the same policy to a task role or instance profile and drop the access key. Bun's S3 client then picks up temporary credentials. This is on the [security checklist](security.md).
