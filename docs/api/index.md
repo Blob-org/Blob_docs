@@ -2,7 +2,7 @@
 
 Everything goes through the API gateway. This page shows how to call it with curl, what errors look like, and what limits apply. For every field of every endpoint, see the reference pages:
 
-- [Auth API reference](auth.md): register, login, refresh, logout, `/me`, JWKS.
+- [Auth API reference](auth.md): register, email confirmation, login, refresh, logout, `/me`, JWKS.
 - [Blob API reference](blob.md): upload, list, download links.
 
 ## Base URLs
@@ -37,10 +37,27 @@ curl -s -X POST localhost:8080/api/auth/register \
 ```
 
 ```json
-{"id":"191a6044-0f01-4359-b220-037d63286da9","email":"me@example.com"}
+{"id":"191a6044-0f01-4359-b220-037d63286da9","email":"me@example.com","verificationRequired":true,"emailSent":true}
 ```
 
 The password must be 8–256 characters. Registering the same email again returns `409 {"error":"Email already registered"}`.
+
+### 1b. Confirm the email
+
+Sign-in is refused (`403 email_not_verified`) until the address is confirmed ([ADR 0013](../decisions/0013-email-verification.md)). The local stack writes the email to auth's log instead of sending it, so take the token from there (run from the folder that holds the repos, as in [Getting started](../getting-started.md)):
+
+```bash
+TOKEN_V=$(cd Blob_auth && docker compose logs auth --no-color \
+  | grep -o '"link":"[^"]*' | tail -1 | sed 's/.*#token=//')
+curl -s -X POST localhost:8080/api/auth/verify-email \
+  -H 'content-type: application/json' -d "{\"token\":\"$TOKEN_V\"}"
+```
+
+```json
+{"verified":true}
+```
+
+A link works once, and every link expires 24 hours after sign-up; after that, sign-in answers `403 verification_expired` and you sign up again with the same address. `POST /api/auth/verify-email/resend` with `{"email": …}` sends a new one (always `202` unless rate-limited, at most one email a minute and 5 per sign-up).
 
 ### 2. Log in and keep the token
 
@@ -156,9 +173,12 @@ Errors are JSON with a single `error` string:
 | --- | --- | --- |
 | `400` | Register: bad email, or a password outside 8–256 characters | `Invalid email`, `Password must be 8-256 characters` |
 | `400` | Upload: no multipart body or no `file` field | `Missing 'file' field` |
+| `400` | `/verify-email` with an unknown, used, replaced or expired link | `This link is invalid or has expired` |
 | `401` | Login with a wrong email or password (same answer for both) | `Invalid email or password` |
 | `401` | Blob routes or `/me` without a valid, unexpired access token | `Unauthorized` |
 | `401` | `/refresh` with no, unknown, revoked or reused cookie; `/refresh` with an expired one | `Not logged in`; `Session expired` |
+| `403` | Login with the right password before the email is confirmed | `Confirm your email address first` |
+| `403` | Login with the right password, unconfirmed, more than 24 hours after sign-up | `This sign-up wasn't confirmed in time. Sign up again with the same address` |
 | `404` | Gateway path outside `/api/auth`, `/api/blob` and `/health`; unknown auth_service route | `Not found` |
 | `404` | Download of an unknown id or someone else's file | `Not found` |
 | `409` | Register with an email that already exists | `Email already registered` |
@@ -193,7 +213,7 @@ curl -si -H 'X-Request-Id: my-test-1' localhost:8080/health | grep -i x-request-
 | Where | Limit | Counts | Key |
 | --- | --- | --- | --- |
 | Gateway | `RATE_LIMIT` per minute, default `300` | Every request it forwards. Not `/health`, not 404s, not `OPTIONS` preflights. | Client IP |
-| auth_service | 20 per minute | `/register` and `/login` together, successful or not | Client IP |
+| auth_service | 20 per minute | `/register`, `/login`, `/login/mfa`, `/verify-email`, `/verify-email/resend`, `/mfa/enable`, `/mfa/disable` and `DELETE /me` together, successful or not | Client IP |
 
 Both are fixed one-minute windows that start with the client's first request, and both answer `429 {"error":"Too many requests"}` without a `Retry-After` header. Wait up to a minute and try again.
 

@@ -46,7 +46,9 @@ What the system already does to protect users and data, and what's still needed 
 | Owner isolation: files are stored under `files/<owner>/`, and someone else's id gives `404`, not `403` | Done | Blob_storage `src/storage.ts` (`fileKey`), `src/routes.ts` |
 | Upload size limit (`MAX_UPLOAD_BYTES`, 25 MB) | Done | Blob_storage `src/app.ts`, `src/routes.ts` |
 | Storage quota per user (`MAX_USER_BYTES`, 10 GiB): stored files plus open multipart uploads | Done | Blob_storage `src/uploads.ts`, `src/routes.ts`, `src/metadata.ts` (Blob_storage #50) |
-| Email verification or other sign-up abuse controls, so the quota can't be multiplied with throwaway accounts | To do | auth_service `/register` |
+| Email confirmed before the first sign-in, so the quota can't be multiplied with made-up addresses ([ADR 0013](../decisions/0013-email-verification.md)) | Done | auth_service `/register`, `/verify-email`, `src/mail.ts` |
+| SES out of the sandbox, sending from a verified domain with DKIM | To do | [Running on AWS](aws.md#7-sending-email-with-ses) |
+| Blocking throwaway mailbox domains, or a CAPTCHA on sign-up | To do | auth_service `/register` |
 | Downloads by presigned URL that expires (`DOWNLOAD_URL_TTL`, 300 s); the bucket stays private | Done | Blob_storage `src/routes.ts`, README "S3 setup" |
 | Downloads served as `Content-Disposition: attachment`, so a file never renders as a page | Done | Blob_storage `src/routes.ts` |
 | Content type checked from the file's bytes, not trusted from the client | To do | Blob_storage `src/routes.ts` stores `file.type` as sent |
