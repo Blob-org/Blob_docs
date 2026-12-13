@@ -31,7 +31,7 @@ What the system already does to protect users and data, and what's still needed 
 | Per-IP rate limit at the gateway (`RATE_LIMIT`, 300/min) | Done | Blob_api_gateway `src/rateLimit.ts`, `src/proxy.ts` |
 | Register, login, the MFA code step and MFA enable/disable limited to 20/min per IP | Done | auth_service `src/rateLimit.ts`, `src/routes.ts` |
 | Rate limits shared between instances (Redis) if a service is scaled out | To do | Both `src/rateLimit.ts` files are in memory |
-| Client IP taken from `X-Forwarded-For` only with `TRUST_PROXY=true` | Done | Blob_api_gateway `src/proxy.ts`, auth_service `src/routes.ts`. [ADR 0005](../decisions/0005-trust-proxy.md). |
+| Client IP taken from `X-Forwarded-For` only when the connecting address is a trusted proxy (`TRUST_PROXY`: `true` for private addresses, or a list of addresses and CIDRs) | Done | Blob_api_gateway `src/proxy.ts`, auth_service `src/routes.ts`. [ADR 0005](../decisions/0005-trust-proxy.md). |
 | TLS in front: a reverse proxy or load balancer terminating HTTPS for Blob_frontend | To do | Deployment |
 | Only the frontend reachable: don't publish 8080, 4000, 3000 or 9090 | To do | Every `compose.yaml` publishes its port for local debugging |
 | Grafana with a login, or not exposed at all | To do | Blob_observability `compose.yaml` (anonymous admin, dev only) |
@@ -45,10 +45,12 @@ What the system already does to protect users and data, and what's still needed 
 | --- | --- | --- |
 | Owner isolation: files are stored under `files/<owner>/`, and someone else's id gives `404`, not `403` | Done | Blob_storage `src/storage.ts` (`fileKey`), `src/routes.ts` |
 | Upload size limit (`MAX_UPLOAD_BYTES`, 25 MB) | Done | Blob_storage `src/app.ts`, `src/routes.ts` |
+| Storage quota per user (`MAX_USER_BYTES`, 10 GiB): stored files plus open multipart uploads | Done | Blob_storage `src/uploads.ts`, `src/routes.ts`, `src/metadata.ts` (Blob_storage #50) |
+| Email verification or other sign-up abuse controls, so the quota can't be multiplied with throwaway accounts | To do | auth_service `/register` |
 | Downloads by presigned URL that expires (`DOWNLOAD_URL_TTL`, 300 s); the bucket stays private | Done | Blob_storage `src/routes.ts`, README "S3 setup" |
 | Downloads served as `Content-Disposition: attachment`, so a file never renders as a page | Done | Blob_storage `src/routes.ts` |
 | Content type checked from the file's bytes, not trusted from the client | To do | Blob_storage `src/routes.ts` stores `file.type` as sent |
-| Least-privilege IAM policy: Put/GetObject on `files/*`, ListBucket only for prefix `files/*` | Done | Blob_storage README "S3 setup", [Running on AWS](aws.md) |
+| Least-privilege IAM policy: object and multipart actions on `files/*` only, ListBucket only for prefix `files/*`, no bucket settings | Done | Blob_storage README "S3 setup", [Running on AWS](aws.md) |
 | An IAM role (ECS task role or instance profile) instead of long-lived access keys | To do | Deployment. [Rotate S3 keys](../runbooks/rotate-s3-keys.md) until then. |
 | S3 encryption setting reviewed (SSE-S3 by default, or SSE-KMS) and versioning on | To do | Bucket settings |
 | Block Public Access on the bucket | Done | Blob_storage README "S3 setup" (step 1) |

@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted, 2026-10-18.
+Accepted, 2026-10-18; amended 2026-12-13.
 
 ## Context
 
@@ -34,3 +34,7 @@ Bad:
 - **Leave it off**: all users share one bucket; one busy user rate-limits everyone.
 - **Take the first entry**: the first entry is whatever the client sent, so it's trivially spoofable even through the proxy.
 - **A configurable count of trusted hops**: more general, not needed with one proxy.
+
+## Update, 2026-12-13
+
+The "Bad" point about port 8080 is narrowed. The header is now only believed when the **connecting address** is trusted. `TRUST_PROXY=true` means loopback and private addresses (127/8, 10/8, 172.16/12, 192.168/16, ::1, fc00::/7), and a comma-separated list of addresses and CIDR ranges trusts only those. From any other address the gateway ignores the header and appends the connecting address, and auth_service uses the connecting address. A client whose connection arrives from a public address can no longer pick its own IP. With `true` that is not enough on its own: anything on the private network is trusted, and Docker's port publishing can make outside connections arrive from the bridge's private address. So production should list the proxy's addresses instead, and still not publish the ports.

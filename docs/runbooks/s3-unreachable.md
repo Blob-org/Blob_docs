@@ -50,7 +50,7 @@ If the body is `{"error":"Upstream unavailable"}` instead, the gateway can't rea
     ```
 
     - `InvalidAccessKeyId` or `SignatureDoesNotMatch`: the key was deleted, deactivated or mistyped.
-    - `AccessDenied`: the IAM policy doesn't allow `s3:ListBucket` on `files/*`, or `s3:GetObject`/`s3:PutObject` on `files/*`.
+    - `AccessDenied`: the IAM policy is missing one of the actions in [Running on AWS](../operations/aws.md#4-a-service-user-with-the-least-privilege-policy). Failures only on completing a large upload, deleting, or account deletion mean the user still has the old policy without `s3:ListMultipartUploadParts`, `s3:AbortMultipartUpload`, `s3:DeleteObject` or `s3:ListBucketMultipartUploads`.
     - `NoSuchBucket` or a redirect: wrong `S3_BUCKET` or `S3_REGION`.
     - A timeout: the host can't reach AWS (network, proxy, DNS).
 
