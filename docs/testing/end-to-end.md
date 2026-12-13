@@ -32,7 +32,7 @@ Every test carries a scenario tag and `@ui` (drives the browser) or `@api` (call
 
 | Scenario | Tag | What it proves | Services involved |
 | --- | --- | --- | --- |
-| Account lifecycle | `@account` | Sign up; sign in, stay signed in after a reload, sign out; a wrong password and a taken email are refused with the right message; deleting the account signs the user out for good and erases their files | frontend, gateway, auth, storage (erase) |
+| Account lifecycle | `@account` | Sign up, confirm the email from the link (read from auth's log, `MAIL_TRANSPORT=log`), sign-in refused before that; sign in, stay signed in after a reload, sign out; a wrong password and a taken email are refused with the right message; deleting the account signs the user out for good and erases their files | frontend, gateway, auth, storage (erase) |
 | File workflow | `@files` | Upload, download the same bytes (sha256 and filename match), delete; a file over the limit is refused in the browser and by storage (413) | frontend, gateway, auth (JWKS), storage, S3 |
 | Security & MFA | `@security` | Turn on TOTP, a wrong code is refused, the right code signs in, turn it off; one user can't download or delete another's file (404); repeated wrong passwords hit the rate limit (429) | frontend, gateway, auth, storage |
 | Language switch | `@i18n` | The sign-in page in en, es, de, fr and sr; the choice survives a reload; errors appear in the chosen language | frontend, auth |

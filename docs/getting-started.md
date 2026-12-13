@@ -75,13 +75,19 @@ curl -s localhost:8080/health   # {"status":"ok"}
 
 ### 3. Sign up and upload a file
 
-Open **<http://localhost:5173>**, create an account, then upload a file and download it again.
+Open **<http://localhost:5173>** and create an account. Nothing is emailed locally: the confirmation link is in auth's log (`(cd Blob_auth && docker compose logs auth | grep 'email not sent')`). Open it, sign in, then upload a file and download it again.
 
 Or do the same from the command line, through the gateway:
 
 ```bash
 curl -X POST localhost:8080/api/auth/register -H 'content-type: application/json' \
   -d '{"email":"me@example.com","password":"password123"}'
+
+# Confirm the email: locally the link is written to auth's log, not sent.
+TOKEN_V=$(cd Blob_auth && docker compose logs auth --no-color \
+  | grep -o '"link":"[^"]*' | tail -1 | sed 's/.*#token=//')
+curl -X POST localhost:8080/api/auth/verify-email -H 'content-type: application/json' \
+  -d "{\"token\":\"$TOKEN_V\"}"
 
 TOKEN=$(curl -s -X POST localhost:8080/api/auth/login -H 'content-type: application/json' \
   -d '{"email":"me@example.com","password":"password123"}' | jq -r .accessToken)

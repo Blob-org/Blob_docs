@@ -143,10 +143,45 @@ Check the service user can't do more than it should:
 aws configure --profile blob-service      # the service user's key, region of the bucket
 aws s3 ls "s3://$BUCKET/files/" --profile blob-service          # allowed
 aws s3 ls "s3://$BUCKET/" --profile blob-service                # AccessDenied: prefix isn't files/*
-aws s3 rm "s3://$BUCKET/files/x" --profile blob-service         # AccessDenied: no delete
+aws s3api get-bucket-cors --bucket "$BUCKET" --profile blob-service  # AccessDenied: no bucket settings
 ```
 
 If uploads now fail with `502 Storage unavailable`, the blob log line `storage request failed` has the S3 error. See [S3 unreachable](../runbooks/s3-unreachable.md).
+
+## 7. Sending email with SES
+
+auth_service emails a link to confirm the address when someone signs up ([ADR 0013](../decisions/0013-email-verification.md)). It sends with Amazon SES.
+
+1. **SES → Identities → Create identity.** Choose **Domain** for the domain the app's mail comes from (better deliverability), or **Email address** for a quick test. For a domain, add the DKIM records SES shows to your DNS and wait until the identity shows **Verified**.
+2. **Leave the sandbox.** New accounts can only send to verified addresses, so real users would get nothing. **SES → Account dashboard → Request production access**, and describe the mail (sign-up confirmation only, low volume). AWS answers within a day.
+3. **Give auth_service permission to send**, only from that identity. Attach this to its IAM user or task role, with your region, account id and identity (`example.com` or the address):
+
+    ```json
+    {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Effect": "Allow",
+          "Action": "ses:SendEmail",
+          "Resource": "arn:aws:ses:<region>:<account id>:identity/<identity>"
+        }
+      ]
+    }
+    ```
+
+4. **Configure auth_service:**
+
+    ```bash
+    MAIL_TRANSPORT=ses
+    MAIL_FROM="Blob storage <no-reply@example.com>"   # an address of the verified identity
+    SES_REGION=eu-central-1                            # where the identity is
+    APP_URL=https://files.example.com                  # links go to $APP_URL/verify-email
+    # Credentials: AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY, a profile, or the task role
+    ```
+
+5. **Verify:** sign up with an address you can read. The email should arrive within a minute, and auth_service logs `verification email sent`. A `verification email failed` line has SES's reason: `MessageRejected` usually means the sender isn't verified or the account is still in the sandbox, and `AccessDenied` means the policy above is missing.
+
+Locally, compose uses `MAIL_TRANSPORT=log`: nothing is sent, and the link is in auth's log on the line `email not sent (MAIL_TRANSPORT=log)`. The Docker image sets `NODE_ENV=production`, so auth_service won't start without `MAIL_TRANSPORT`, and with `ses` it also needs `MAIL_FROM` and a region (`SES_REGION` or `AWS_REGION`).
 
 ## The AWS CLI against S3Mock
 
