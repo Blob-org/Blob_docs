@@ -86,8 +86,9 @@ curl -X POST localhost:8080/api/auth/register -H 'content-type: application/json
 # Confirm the email: locally the link is written to auth's log, not sent.
 TOKEN_V=$(cd Blob_auth && docker compose logs auth --no-color \
   | grep -o '"link":"[^"]*' | tail -1 | sed 's/.*#token=//')
+# Confirming needs the sign-up password too.
 curl -X POST localhost:8080/api/auth/verify-email -H 'content-type: application/json' \
-  -d "{\"token\":\"$TOKEN_V\"}"
+  -d "{\"token\":\"$TOKEN_V\",\"password\":\"password123\"}"
 
 TOKEN=$(curl -s -X POST localhost:8080/api/auth/login -H 'content-type: application/json' \
   -d '{"email":"me@example.com","password":"password123"}' | jq -r .accessToken)

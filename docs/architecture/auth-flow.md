@@ -47,7 +47,7 @@ sequenceDiagram
     end
 ```
 
-Signing up is `POST /api/auth/register`, which emails a link to confirm the address. The link opens `/verify-email#token=…` in the app, which posts the token to `POST /api/auth/verify-email`. Until then, login answers `403 email_not_verified` after the password check ([ADR 0013](../decisions/0013-email-verification.md)).
+Signing up is `POST /api/auth/register`, which emails a link to confirm the address. The link opens `/verify-email#token=…` in the app, which asks for the sign-up password and posts it with the token to `POST /api/auth/verify-email`. Until then, login answers `403 email_not_verified` after the password check ([ADR 0013](../decisions/0013-email-verification.md)).
 
 ## Login with MFA
 

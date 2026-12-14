@@ -175,13 +175,13 @@ auth_service emails a link to confirm the address when someone signs up ([ADR 00
     MAIL_TRANSPORT=ses
     MAIL_FROM="Blob storage <no-reply@example.com>"   # an address of the verified identity
     SES_REGION=eu-central-1                            # where the identity is
-    APP_URL=https://files.example.com                  # links go to $APP_URL/verify-email
+    APP_URL=https://files.example.com                  # links go to $APP_URL/verify-email (required)
     # Credentials: AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY, a profile, or the task role
     ```
 
 5. **Verify:** sign up with an address you can read. The email should arrive within a minute, and auth_service logs `verification email sent`. A `verification email failed` line has SES's reason: `MessageRejected` usually means the sender isn't verified or the account is still in the sandbox, and `AccessDenied` means the policy above is missing.
 
-Locally, compose uses `MAIL_TRANSPORT=log`: nothing is sent, and the link is in auth's log on the line `email not sent (MAIL_TRANSPORT=log)`. The Docker image sets `NODE_ENV=production`, so auth_service won't start without `MAIL_TRANSPORT`, and with `ses` it also needs `MAIL_FROM` and a region (`SES_REGION` or `AWS_REGION`).
+Locally, compose uses `MAIL_TRANSPORT=log`: nothing is sent, and the link is in auth's log on the line `email not sent (MAIL_TRANSPORT=log)`. The Docker image sets `NODE_ENV=production`, so auth_service won't start without `MAIL_TRANSPORT`, nor without `APP_URL` (so links can't point to localhost by accident), which must be an `http(s)` URL with no query or fragment, and with `ses` it also needs `MAIL_FROM` and a region (`SES_REGION` or `AWS_REGION`).
 
 ## The AWS CLI against S3Mock
 

@@ -50,14 +50,15 @@ Sign-in is refused (`403 email_not_verified`) until the address is confirmed ([A
 TOKEN_V=$(cd Blob_auth && docker compose logs auth --no-color \
   | grep -o '"link":"[^"]*' | tail -1 | sed 's/.*#token=//')
 curl -s -X POST localhost:8080/api/auth/verify-email \
-  -H 'content-type: application/json' -d "{\"token\":\"$TOKEN_V\"}"
+  -H 'content-type: application/json' \
+  -d "{\"token\":\"$TOKEN_V\",\"password\":\"password123\"}"
 ```
 
 ```json
 {"verified":true}
 ```
 
-A link works once, and every link expires 24 hours after sign-up; after that, sign-in answers `403 verification_expired` and you sign up again with the same address. `POST /api/auth/verify-email/resend` with `{"email": …}` sends a new one (always `202` unless rate-limited, at most one email a minute and 5 per sign-up).
+Confirming needs the password chosen at sign-up as well as the token, so the owner of an address can't be tricked into confirming a sign-up someone else made with it. A wrong password answers `401 wrong_password` and leaves the link usable. A link works once, and every link expires 24 hours after sign-up; after that, sign-in answers `403 verification_expired` and you sign up again with the same address. `POST /api/auth/verify-email/resend` with `{"email": …}` sends a new one (always `202` unless rate-limited, at most one email a minute and 5 per sign-up).
 
 ### 2. Log in and keep the token
 
@@ -175,6 +176,7 @@ Errors are JSON with a single `error` string:
 | `400` | Upload: no multipart body or no `file` field | `Missing 'file' field` |
 | `400` | `/verify-email` with an unknown, used, replaced or expired link | `This link is invalid or has expired` |
 | `401` | Login with a wrong email or password (same answer for both) | `Invalid email or password` |
+| `401` | `/verify-email` with a valid link and the wrong password (the link still works) | `Wrong password` |
 | `401` | Blob routes or `/me` without a valid, unexpired access token | `Unauthorized` |
 | `401` | `/refresh` with no, unknown, revoked or reused cookie; `/refresh` with an expired one | `Not logged in`; `Session expired` |
 | `403` | Login with the right password before the email is confirmed | `Confirm your email address first` |
