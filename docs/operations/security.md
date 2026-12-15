@@ -8,6 +8,7 @@ What the system already does to protect users and data, and what's still needed 
 | --- | --- | --- |
 | Passwords hashed with `Bun.password` (Argon2id), 8–256 characters | Done | auth_service `src/routes.ts` |
 | Login takes the same time whether or not the email exists, and returns the same `401` | Done | auth_service `src/routes.ts` (`dummyHash`) |
+| Sign-up refuses passwords found in known data breaches (Have I Been Pwned range API; only a 5-character SHA-1 prefix leaves the service). If the API doesn't answer in 2 s, sign-up goes ahead | Done | auth_service `src/pwned.ts` (`PWNED_PASSWORDS`, default `on`; needs outbound HTTPS to `api.pwnedpasswords.com`) |
 | Access token is a short-lived (15 min) EdDSA JWT with `iss`, `aud`, `exp`, checked by each service | Done | auth_service `src/routes.ts`, Blob_storage `src/auth.ts` |
 | Access token kept in memory only, never in `localStorage` | Done | Blob_frontend `lib/api.ts` |
 | Refresh token in an `HttpOnly`, `SameSite=Strict` cookie, `Secure` by default | Done | auth_service `src/routes.ts`. Local compose sets `COOKIE_SECURE=false` for http. |
@@ -30,6 +31,7 @@ What the system already does to protect users and data, and what's still needed 
 | --- | --- | --- |
 | Per-IP rate limit at the gateway (`RATE_LIMIT`, 300/min) | Done | Blob_api_gateway `src/rateLimit.ts`, `src/proxy.ts` |
 | Register, login, the MFA code step and MFA enable/disable limited to 20/min per IP | Done | auth_service `src/rateLimit.ts`, `src/routes.ts` |
+| Per-account login backoff: after 5 wrong passwords for an address, `429 login_backoff` for 30 s, doubling up to 15 min, whatever IP the guesses come from. Stored in SQLite, unknown addresses counted the same way | Done | auth_service `src/db.ts` (`beginLoginAttempt`), `src/routes.ts`. Anyone who knows an address can keep it locked; no admin unlock yet |
 | Rate limits shared between instances (Redis) if a service is scaled out | To do | Both `src/rateLimit.ts` files are in memory |
 | Client IP taken from `X-Forwarded-For` only when the connecting address is a trusted proxy (`TRUST_PROXY`: `true` for private addresses, or a list of addresses and CIDRs) | Done | Blob_api_gateway `src/proxy.ts`, auth_service `src/routes.ts`. [ADR 0005](../decisions/0005-trust-proxy.md). |
 | TLS in front: a reverse proxy or load balancer terminating HTTPS for Blob_frontend | To do | Deployment |
