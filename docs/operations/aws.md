@@ -150,10 +150,10 @@ If uploads now fail with `502 Storage unavailable`, the blob log line `storage r
 
 ## 7. Sending email with SES
 
-auth_service emails a link to confirm the address when someone signs up ([ADR 0013](../decisions/0013-email-verification.md)). It sends with Amazon SES.
+auth_service emails a link to confirm the address when someone signs up ([ADR 0013](../decisions/0013-email-verification.md)), and a password reset link when someone forgot their password. It sends with Amazon SES.
 
 1. **SES → Identities → Create identity.** Choose **Domain** for the domain the app's mail comes from (better deliverability), or **Email address** for a quick test. For a domain, add the DKIM records SES shows to your DNS and wait until the identity shows **Verified**.
-2. **Leave the sandbox.** New accounts can only send to verified addresses, so real users would get nothing. **SES → Account dashboard → Request production access**, and describe the mail (sign-up confirmation only, low volume). AWS answers within a day.
+2. **Leave the sandbox.** New accounts can only send to verified addresses, so real users would get nothing. **SES → Account dashboard → Request production access**, and describe the mail (sign-up confirmation and password reset links only, low volume). AWS answers within a day.
 3. **Give auth_service permission to send**, only from that identity. Attach this to its IAM user or task role, with your region, account id and identity (`example.com` or the address):
 
     ```json
@@ -175,11 +175,11 @@ auth_service emails a link to confirm the address when someone signs up ([ADR 00
     MAIL_TRANSPORT=ses
     MAIL_FROM="Blob storage <no-reply@example.com>"   # an address of the verified identity
     SES_REGION=eu-central-1                            # where the identity is
-    APP_URL=https://files.example.com                  # links go to $APP_URL/verify-email
+    APP_URL=https://files.example.com                  # links go to $APP_URL/verify-email and /reset-password
     # Credentials: AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY, a profile, or the task role
     ```
 
-5. **Verify:** sign up with an address you can read. The email should arrive within a minute, and auth_service logs `verification email sent`. A `verification email failed` line has SES's reason: `MessageRejected` usually means the sender isn't verified or the account is still in the sandbox, and `AccessDenied` means the policy above is missing.
+5. **Verify:** sign up with an address you can read. The email should arrive within a minute, and auth_service logs `verification email sent` (`password reset email sent` for a reset). A `... email failed` line has SES's reason: `MessageRejected` usually means the sender isn't verified or the account is still in the sandbox, and `AccessDenied` means the policy above is missing.
 
 Locally, compose uses `MAIL_TRANSPORT=log`: nothing is sent, and the link is in auth's log on the line `email not sent (MAIL_TRANSPORT=log)`. The Docker image sets `NODE_ENV=production`, so auth_service won't start without `MAIL_TRANSPORT`, and with `ses` it also needs `MAIL_FROM` and a region (`SES_REGION` or `AWS_REGION`).
 

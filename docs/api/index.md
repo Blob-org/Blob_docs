@@ -59,6 +59,8 @@ curl -s -X POST localhost:8080/api/auth/verify-email \
 
 A link works once, and every link expires 24 hours after sign-up; after that, sign-in answers `403 verification_expired` and you sign up again with the same address. `POST /api/auth/verify-email/resend` with `{"email": …}` sends a new one (always `202` unless rate-limited, at most one email a minute and 5 per sign-up).
 
+**Forgot password** (not part of this walkthrough). `POST /api/auth/password/forgot` with `{"email": …}` always answers `202 {"accepted":true}`, so it doesn't reveal whether the address has an account. For an account it emails `<APP_URL>/reset-password#token=…` (in the local stack it's in auth's log, on a line with `"kind":"password_reset"`); at most one email a minute and 5 a day per account. The link works once and expires after an hour. `POST /api/auth/password/reset` with `{"token": …, "password": …}` answers `200 {"reset":true}`. The new password follows the sign-up rules. A reset signs the account out on every device (refresh tokens revoked; access tokens already issued run out within 15 minutes), clears the login backoff, and confirms an unconfirmed address. MFA stays on.
+
 ### 2. Log in and keep the token
 
 ```bash
@@ -175,6 +177,7 @@ Errors are JSON with an English `error` text. auth_service and the gateway also 
 | `400` | Register with a password found in a known data breach | `This password has appeared in a data breach. Choose another one` |
 | `400` | Upload: no multipart body or no `file` field | `Missing 'file' field` |
 | `400` | `/verify-email` with an unknown, used, replaced or expired link | `This link is invalid or has expired` |
+| `400` | `/password/reset` with an unknown, used, replaced or expired link (`invalid_reset_link`); with a password outside 8–256 characters or found in a breach, the link keeps working | `This password reset link is invalid, used or expired. Ask for a new one` |
 | `401` | Login with a wrong email or password (same answer for both) | `Invalid email or password` |
 | `401` | Blob routes or `/me` without a valid, unexpired access token | `Unauthorized` |
 | `401` | `/refresh` with no, unknown, revoked or reused cookie; `/refresh` with an expired one | `Not logged in`; `Session expired` |
