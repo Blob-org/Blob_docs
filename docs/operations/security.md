@@ -49,6 +49,7 @@ What the system already does to protect users and data, and what's still needed 
 | Upload size limit (`MAX_UPLOAD_BYTES`, 25 MB) | Done | Blob_storage `src/app.ts`, `src/routes.ts` |
 | Storage quota per user (`MAX_USER_BYTES`, 10 GiB): stored files plus open multipart uploads | Done | Blob_storage `src/uploads.ts`, `src/routes.ts`, `src/metadata.ts` (Blob_storage #50) |
 | Email confirmed before the first sign-in, so the quota can't be multiplied with made-up addresses ([ADR 0013](../decisions/0013-email-verification.md)) | Done | auth_service `/register`, `/verify-email`, `src/mail.ts` |
+| Forgot password: `/password/forgot` answers the same whether or not the account exists and doesn't wait for the mail provider; the reset link is 32 random bytes, stored as SHA-256, single-use, expires in 1 hour; 1 email a minute and 5 a day per account. A reset applies the sign-up password rules, revokes every session and stops an MFA step started before it | Done | auth_service `/password/forgot`, `/password/reset`, `src/db.ts` (`resetPassword`) |
 | SES out of the sandbox, sending from a verified domain with DKIM | To do | [Running on AWS](aws.md#7-sending-email-with-ses) |
 | Blocking throwaway mailbox domains, or a CAPTCHA on sign-up | To do | auth_service `/register` |
 | Downloads by presigned URL that expires (`DOWNLOAD_URL_TTL`, 300 s); the bucket stays private | Done | Blob_storage `src/routes.ts`, README "S3 setup" |
