@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted, 2026-12-13.
+Accepted, 2026-12-13. Amended 2026-12-14: confirming needs the sign-up password, and `APP_URL` is required in production.
 
 ## Context
 
@@ -13,12 +13,13 @@ Since Blob_storage #50 every user has a storage quota (`MAX_USER_BYTES`, 10 GiB)
 ## Decision
 
 - `POST /register` creates the account and emails a link to `<APP_URL>/verify-email#token=…`. The token is 32 random bytes; only its SHA-256 is stored. It works once, and only the latest link sent to a user works. Every link, resent ones included, expires 24 hours after sign-up.
-- The token is in the URL **fragment**, so it never reaches a server log, the Next.js proxy or a `Referer` header. Blob_frontend's `/verify-email` page reads it, posts it to `POST /verify-email` and clears it from the address bar.
+- The token is in the URL **fragment**, so it never reaches a server log, the Next.js proxy or a `Referer` header. Blob_frontend's `/verify-email` page reads it, clears it from the address bar, asks for the password chosen at sign-up and posts both to `POST /verify-email`.
+- Confirming needs that password as well as the token (added 2026-12-14). Otherwise someone could sign up with your address and a password they know, and if you opened the email and clicked, they would hold a confirmed account on your address, which you couldn't get back (there is no password reset). A wrong password answers `401 wrong_password` and leaves the link usable.
 - `POST /login` refuses an unconfirmed account with `403 email_not_verified` (or `403 verification_expired` once its 24 hours are over), only **after** the password check, so the answer reveals nothing a wrong password wouldn't.
 - `POST /verify-email/resend` always answers `202`, sends a new link only to an unconfirmed account within its 24 hours, at most once a minute and 5 emails per sign-up, so it can't be used to flood an inbox.
 - An unconfirmed sign-up past its 24 hours gives up the address: signing up again with it deletes the old account. So someone who signs up with another person's address can't hold it for longer than that.
 - Accounts that existed before this change count as confirmed (migration 003 sets `email_verified_at` to their creation time).
-- auth_service sends with the SES v2 API (`MAIL_TRANSPORT=ses`, `MAIL_FROM`, `SES_REGION`). `MAIL_TRANSPORT=log` writes the email, link included, to the log instead. That is for local development and the e2e suite, which reads the link from the auth container's log. The Docker image sets `NODE_ENV=production`, where `MAIL_TRANSPORT` has to be set explicitly, so a deploy can't fall back to `log` by accident.
+- auth_service sends with the SES v2 API (`MAIL_TRANSPORT=ses`, `MAIL_FROM`, `SES_REGION`). `MAIL_TRANSPORT=log` writes the email, link included, to the log instead. That is for local development and the e2e suite, which reads the link from the auth container's log. The Docker image sets `NODE_ENV=production`, where `MAIL_TRANSPORT` and `APP_URL` have to be set explicitly, so a deploy can't fall back to `log`, or send links to localhost, by accident.
 
 ## Consequences
 
@@ -34,7 +35,8 @@ Bad:
 - New SES accounts are in the sandbox and can only send to verified addresses. Production access has to be requested before real users sign up ([Running on AWS](../operations/aws.md#7-sending-email-with-ses)).
 - Throwaway mailbox services still work. Blocking them, or a CAPTCHA, would be a later step.
 - The emails are in English only for now.
-- The link confirms the account of whoever signed up, not of whoever clicks. Someone could sign up with your address and a password they know, and if you click the link anyway, they hold a confirmed account on it. The email says not to click it if you didn't sign up. A password reset (none exists yet) or a "this wasn't me" link would close this.
+- Someone who signs up with another person's address still holds it for up to 24 hours, since only they can confirm it. After that the owner can sign up.
+- Confirming asks for the password again, one more step for the user.
 - Unconfirmed accounts made with throwaway addresses stay in the `users` table until someone signs up with the same address. A periodic cleanup would be a later step.
 
 ## Alternatives considered

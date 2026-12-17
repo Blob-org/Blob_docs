@@ -47,7 +47,7 @@ sequenceDiagram
     end
 ```
 
-Signing up is `POST /api/auth/register`, which emails a link to confirm the address. The link opens `/verify-email#token=…` in the app, which posts the token to `POST /api/auth/verify-email`. Until then, login answers `403 email_not_verified` after the password check ([ADR 0013](../decisions/0013-email-verification.md)).
+Signing up is `POST /api/auth/register`, which emails a link to confirm the address. The link opens `/verify-email#token=…` in the app, which asks for the sign-up password and posts it with the token to `POST /api/auth/verify-email`. Until then, login answers `403 email_not_verified` after the password check ([ADR 0013](../decisions/0013-email-verification.md)).
 
 Guessing is slowed down twice: 20 attempts a minute per IP, and per email address, after 5 wrong passwords in a row, a lock of 30 seconds that doubles with each further wrong password up to 15 minutes (`429 login_backoff`). Sign-up refuses passwords that appear in known data breaches (`400 password_breached`, checked with the Have I Been Pwned range API). See [Rate limits](../api/index.md#rate-limits).
 
