@@ -164,15 +164,16 @@ The gateway's CORS headers (`Access-Control-Allow-Origin: $CORS_ORIGIN`, `Allow-
 
 ## Errors
 
-Errors are JSON with a single `error` string:
+Errors are JSON with an English `error` text. auth_service and the gateway also send a stable `code` that clients should key on (Blob_frontend maps it to text in the user's language); most Blob_storage errors don't have one yet, so fall back to the status there:
 
 ```json
-{"error":"Invalid email or password"}
+{"error":"Invalid email or password","code":"invalid_credentials"}
 ```
 
 | Status | When | `error` |
 | --- | --- | --- |
 | `400` | Register: bad email, or a password outside 8–256 characters | `Invalid email`, `Password must be 8-256 characters` |
+| `400` | Register with a password found in a known data breach | `This password has appeared in a data breach. Choose another one` |
 | `400` | Upload: no multipart body or no `file` field | `Missing 'file' field` |
 | `400` | `/verify-email` with an unknown, used, replaced or expired link | `This link is invalid or has expired` |
 | `401` | Login with a wrong email or password (same answer for both) | `Invalid email or password` |
@@ -186,6 +187,7 @@ Errors are JSON with a single `error` string:
 | `409` | Register with an email that already exists | `Email already registered` |
 | `413` | Upload larger than `MAX_UPLOAD_BYTES` (25 MB) | `File is larger than 26214400 bytes` |
 | `429` | Over a rate limit (below) | `Too many requests` |
+| `429` | Login after 5 wrong passwords in a row for that address (below) | `Too many wrong passwords for this account. Try again later` |
 | `500` | A bug in a service | `Internal server error` |
 | `502` | The gateway can't reach auth_service or Blob_storage | `Upstream unavailable` |
 | `502` | Blob_storage can't reach S3 | `Storage unavailable` |
@@ -216,9 +218,10 @@ curl -si -H 'X-Request-Id: my-test-1' localhost:8080/health | grep -i x-request-
 | --- | --- | --- | --- |
 | Gateway | `RATE_LIMIT` per minute, default `300` | Every request it forwards. Not `/health`, not 404s, not `OPTIONS` preflights. | Client IP |
 | auth_service | 20 per minute | `/register`, `/login`, `/login/mfa`, `/verify-email`, `/verify-email/resend`, `/mfa/enable`, `/mfa/disable` and `DELETE /me` together, successful or not | Client IP |
+| auth_service `/login` | 5 wrong passwords in a row, then locked for 30 s, doubling up to 15 min | Wrong passwords; the right one resets it, and an hour without a wrong one starts over | Email address |
 
-Both are fixed one-minute windows that start with the client's first request, and both answer `429 {"error":"Too many requests"}` without a `Retry-After` header. Wait up to a minute and try again.
+The per-IP limits are fixed one-minute windows that start with the client's first request, and both answer `429 {"error":"Too many requests","code":"rate_limited"}` without a `Retry-After` header. Wait up to a minute and try again. Their counters are in memory: they reset when the service restarts and aren't shared between instances.
 
-The counters are in memory: they reset when the service restarts and aren't shared between instances.
+The per-address login lock answers `429 {"error":…,"code":"login_backoff","retryAfterSeconds":…}` while the lock lasts, with a `Retry-After` header, even for the right password, so many IPs taking turns can't guess one account's password. It's stored in auth_service's database, and unknown addresses are counted the same way, so a lock doesn't reveal whether an account exists.
 
 **Client IP.** When the connecting address is a trusted proxy, the client is the **last** `X-Forwarded-For` entry. Blob_frontend's server appends the browser's address there, and the gateway and auth_service read it. `TRUST_PROXY` says who is trusted: `true` (set in the compose files) means loopback and private addresses, and a comma-separated list of addresses and CIDR ranges trusts only those, which is what production should use. From any other address the header is ignored and the connecting address is the client, so a caller connecting from a public address can't choose its own rate-limit key. With `true`, Docker's port publishing can make outside connections look private, so only an explicit list (or an unpublished port) guarantees that. Don't publish `:8080` in production. See [ADR 0005](../decisions/0005-trust-proxy.md).
