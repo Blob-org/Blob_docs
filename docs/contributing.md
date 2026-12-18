@@ -25,10 +25,12 @@ Pick the label from what the diff does:
 
 | Check | Workflow | Passes when |
 | --- | --- | --- |
-| **labels** | `pr-checks.yml` | The PR has a type label and no blocking one. Re-runs when labels change. |
-| **issue** | `pr-checks.yml` (`scripts/check-issue.ts`) | A `#N` in the title or description, or the branch's number, is an open issue. Re-runs when the description is edited. |
-| **branch-name** | `branch-name.yml` | The branch matches the pattern below. A branch can't be renamed on an open PR: push to a new branch and open a new PR. |
+| **pr-checks / labels** | `pr-checks.yml` | The PR has a type label and no blocking one. Re-runs when labels change. |
+| **pr-checks / issue** | `pr-checks.yml` (Blob_infra's `scripts/check-issue.ts`) | A `#N` in the title or description, or the branch's number, is an open issue. Re-runs when the description is edited. |
+| **branch-name / branch-name** | `branch-name.yml` | The branch matches the pattern below. A branch can't be renamed on an open PR: push to a new branch and open a new PR. |
 | The repo's CI job | `ci.yml` | See below. |
+
+`pr-checks.yml`, `branch-name.yml` and `security.yml` in each repo only call the shared versions in [Blob_infra](https://github.com/Blob-org/Blob_infra#shared-workflows), pinned to `@v1`. To change a check, change it there, tag it, and move `v1`; every repo picks it up. A called job's check name has the caller's job in front, which is why the names above read `pr-checks / labels`.
 
 The branch-name pattern:
 
@@ -146,10 +148,12 @@ In Blob_observability:
 
 ### 5. Add it to the end-to-end tests
 
-In Blob_e2e:
+In Blob_infra:
 
-- in `stack/env.sh`, add a `<NAME>_DIR` default (`$E2E_ROOT/../<Repo>`), the service in `SERVICES` (after auth, which creates the network) and in `service_dir`,
-- add its health URL to `stack/up.sh`,
+- in `stack/env.sh`, add a `<NAME>_DIR` default (`$REPOS_ROOT/<Repo>`), the service in `SERVICES` (after auth, which creates the network) and in `service_dir`, and add its health URL to `stack/up.sh`.
+
+Then in Blob_e2e:
+
 - add its folder to `SERVICE_DIRS` in `tests/support/env.ts` and to `metadata.services` in `playwright.config.ts`, so the dashboard shows which commit was tested,
 - add a checkout of its repo to `.github/workflows/e2e.yml`, with a `<name>_ref` input,
 - write tests for the business flows it adds, with a scenario tag and `test.step`s; see [Adding a scenario](testing/end-to-end.md#adding-a-scenario).

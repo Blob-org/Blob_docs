@@ -36,7 +36,7 @@ See [End-to-end tests](../testing/end-to-end.md) for what each scenario covers.
 | --- | --- |
 | A service changed a message key, role, status, field or port the tests use | A Blob_e2e PR that follows the change; see [When a service change needs a test change](../testing/end-to-end.md#when-a-service-change-needs-a-test-change). Or revert the service change if it was a mistake. |
 | A real bug: the scenario really is broken | Fix it in the service. The dashboard's screenshot and steps go in the issue. |
-| A service didn't start | Fix its compose file or env, then check whether `stack/up.sh` in Blob_e2e needs the same change (for example a new required key). |
+| A service didn't start | Fix its compose file or env, then check whether `stack/up.sh` in Blob_infra needs the same change (for example a new required key). |
 | "Too many attempts" in unrelated tests | Fix the first failing test, the rest follow. Locally, wait a minute and run again. |
 | Flaky | Find the race in the failed attempt's trace (a missing `await expect(...)` before acting, or depending on timing) and fix it. Don't add retries or sleeps. |
 

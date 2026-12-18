@@ -75,7 +75,7 @@ What the system already does to protect users and data, and what's still needed 
 | --- | --- | --- |
 | Lockfiles installed with `--frozen-lockfile`; base images pinned to a version | Done | Every `Dockerfile` and `ci.yml` |
 | Dependabot for Bun, Docker, pip, compose and GitHub Actions, skipping releases younger than 14 days | Done | `.github/dependabot.yml` in every repo |
-| CodeQL code scanning (TypeScript and the workflow files), on PRs, `main` and weekly | Done | `security.yml` in every repo. Findings: each repo's **Security → Code scanning**. |
+| CodeQL code scanning (TypeScript and the workflow files), on PRs, `main` and weekly | Done | `security.yml` in every repo, calling the shared workflow in Blob_infra. Findings: each repo's **Security → Code scanning**. |
 | gitleaks secret scanning of the whole git history | Done | `security.yml` in every repo |
 | `bun audit` fails on moderate or worse advisories | Done | `security.yml` in the four service repos. One dev-only advisory with no fix yet is ignored, with the reason given. |
 | Trivy scan of each Docker image fails on fixable HIGH or CRITICAL issues | Done | `security.yml` in the four service repos. Base images moved to `oven/bun:1.4.4-alpine`, and npm/yarn removed from the frontend's Node runtime. |

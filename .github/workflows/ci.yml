@@ -26,9 +26,6 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
 
-      - name: Test the PR issue check script
-        run: bun test scripts
-
       - name: Test the pre-commit review hook
         run: bun test ./.claude/hooks
 

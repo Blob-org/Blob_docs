@@ -24,7 +24,7 @@ flowchart LR
     pw -. "downloads via presigned link" .-> blob
 ```
 
-`stack/up.sh` starts each service with `docker compose up --build --wait` from that service's checkout, in the usual order (auth first, because its stack creates the `blob-storage` network). It adds two small overrides from `stack/`: a 1 MiB upload limit for Blob_storage and the frontend's build, so the size-limit tests don't push 25 MB around. If `Blob_auth/.env` doesn't exist yet, it also writes throwaway signing keys there (and leaves the file in place). Nothing else differs from [Getting started](../getting-started.md).
+Blob_e2e's `stack/up.sh` runs [Blob_infra's](https://github.com/Blob-org/Blob_infra#run-the-whole-system) `stack/up.sh`, which starts each service with `docker compose up --build --wait` from that service's checkout, in the usual order (auth first, because its stack creates the `blob-storage` network). Blob_e2e passes it two small overrides from its own `stack/` folder: a 1 MiB upload limit for Blob_storage and the frontend's build, so the size-limit tests don't push 25 MB around. If `Blob_auth/.env` doesn't exist yet, it also writes throwaway signing keys there (and leaves the file in place). Nothing else differs from [Getting started](../getting-started.md).
 
 ## Business scenarios
 
@@ -76,7 +76,7 @@ The suite tests other repos' behaviour, so some service changes need a matching 
 | A message key, an element's role or label, or a page's flow in Blob_frontend | The page object `tests/support/app.ts` |
 | A new locale in Blob_frontend | `LOCALES` in `tests/support/messages.ts`, and the language tests pick it up |
 | A status code, error `code` or response field the tests check | `tests/api/*.spec.ts` and `tests/support/api.ts` |
-| A port, a health route, or what a stack needs to start (a new required env var or key) | `stack/up.sh`, `stack/env.sh`, `tests/support/env.ts` |
+| A port, a health route, or what a stack needs to start (a new required env var or key) | Blob_infra's `stack/up.sh` and `stack/env.sh`; here, `tests/support/env.ts` |
 | auth_service's rate limit (20 per minute per client) or how it reads the client IP ([ADR 0005](../decisions/0005-trust-proxy.md)) | `tests/support/api.ts` and `tests/ui/rate-limit.spec.ts` |
 | A new business flow | A new test with a scenario tag, see [Adding a scenario](#adding-a-scenario) |
 
@@ -84,7 +84,7 @@ Merge the service PR and the Blob_e2e PR close together, and run the E2E workflo
 
 ## Running it locally
 
-Clone Blob_e2e next to the service repos, as in [Getting started](../getting-started.md#clone-the-repos), then follow its README (`bun run stack:up`, `bun run e2e`).
+Clone Blob_e2e and Blob_infra next to the service repos, as in [Getting started](../getting-started.md#clone-the-repos), then follow its README (`bun run stack:up`, `bun run e2e`).
 
 !!! warning "It takes over your local stacks"
     The suite starts the services under their own compose project names and ports, so `stack:up` rebuilds and replaces any stacks you already run, with the 1 MiB upload limit. `stack:down` runs `docker compose down --volumes`, which **deletes auth_service's `auth-data` volume**: every local account is gone. Run your normal stacks again afterwards with [Getting started](../getting-started.md#2-start-the-stacks-in-order).
