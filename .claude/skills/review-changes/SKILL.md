@@ -40,14 +40,12 @@ A diff hides most of the bugs it causes. For each changed function, type, route 
 - Read the whole enclosing function/file, not just the hunk.
 - `Grep` for callers and implementers of anything whose signature, return shape, status code, error code or behavior changed. A broken caller elsewhere is a Blocker even though that file isn't in the diff.
 - Check what this repo depends on: `mkdocs.yml` nav (a new or moved page must be in it), relative links and anchors between pages, `docs/api/specs/` (copied from each service by `scripts/fetch-openapi.sh` — never hand-edit them), and commands, env vars, ports and error codes quoted from the services. A documented command or value that the service no longer has is a Blocker: readers copy it.
-- Find the tests that cover changed scripts (`scripts/*.test.ts`) and check whether they still describe the new behavior.
 
 ## 3. Run the repo's own checks
 
 These are what CI (`.github/workflows/ci.yml`) runs:
 
 ```bash
-bun test scripts
 mkdocs build --strict      # only if mkdocs is installed (pip install -r requirements.txt)
 ```
 

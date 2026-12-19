@@ -18,11 +18,11 @@ These ports must be free: 3000, 3001, 3100, 4000, 5173, 8080, 9090, 12345.
 
 ## Clone the repos
 
-Put all five repos side by side in one folder. The compose files and READMEs assume they are siblings.
+Put all six repos side by side in one folder. The compose files, READMEs and Blob_infra's stack scripts assume they are siblings.
 
 ```bash
 mkdir blob && cd blob
-for repo in Blob_auth Blob_storage Blob_api_gateway Blob_frontend Blob_observability; do
+for repo in Blob_auth Blob_storage Blob_api_gateway Blob_frontend Blob_observability Blob_infra; do
   git clone https://github.com/Blob-org/$repo.git
 done
 ```
@@ -51,6 +51,8 @@ cd ..
 Do this once. `.env` is ignored by git; keep the keys out of commits and chat. An older `.env` without `MFA_ENCRYPTION_KEY` needs just the second command: auth_service won't start without it. The other stacks need no `.env`.
 
 ### 2. Start the stacks in order
+
+With [Blob_infra](https://github.com/Blob-org/Blob_infra) checked out next to the others, one command does the steps below and waits until every service answers: `./stack/up.sh` in Blob_infra (`WITH_OBSERVABILITY=1 ./stack/up.sh` to include Grafana). `./stack/down.sh` stops everything and **deletes the stacks' data**. To start them by hand instead:
 
 auth_service's stack creates the shared Docker network `blob-storage`. Every other stack joins it as an external network and reaches the others by service name (`auth`, `blob`, `gateway`). So start auth_service first:
 
