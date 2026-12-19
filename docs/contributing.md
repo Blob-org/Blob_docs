@@ -26,11 +26,11 @@ Pick the label from what the diff does:
 | Check | Workflow | Passes when |
 | --- | --- | --- |
 | **pr-checks / labels** | `pr-checks.yml` | The PR has a type label and no blocking one. Re-runs when labels change. |
-| **pr-checks / issue** | `pr-checks.yml` (Blob_infra's `scripts/check-issue.ts`) | A `#N` in the title or description, or the branch's number, is an open issue. Re-runs when the description is edited. |
+| **pr-checks / issue** | `pr-checks.yml` (a step in Blob_infra's `reusable-pr-checks.yml`) | A `#N` in the title or description, or the branch's number, is an open issue. Re-runs when the description is edited. |
 | **branch-name / branch-name** | `branch-name.yml` | The branch matches the pattern below. A branch can't be renamed on an open PR: push to a new branch and open a new PR. |
 | The repo's CI job | `ci.yml` | See below. |
 
-`pr-checks.yml`, `branch-name.yml` and `security.yml` in each repo only call the shared versions in [Blob_infra](https://github.com/Blob-org/Blob_infra#shared-workflows), pinned to `@v1`. To change a check, change it there, tag it, and move `v1`; every repo picks it up. A called job's check name has the caller's job in front, which is why the names above read `pr-checks / labels`.
+`pr-checks.yml`, `branch-name.yml` and `security.yml` in each repo only call the shared versions in [Blob_infra](https://github.com/Blob-org/Blob_infra#shared-workflows), pinned by commit SHA with the release in a comment (`@<sha> # v1.1.0`). To change a check, change it there and tag a release; Dependabot then opens a PR in each repo to move the pin, on its weekly run once the release is 14 days old (its cooldown). For an urgent fix, update the pins by hand. A called job's check name has the caller's job in front, which is why the names above read `pr-checks / labels`.
 
 The branch-name pattern:
 
