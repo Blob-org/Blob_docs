@@ -30,7 +30,7 @@ Pick the label from what the diff does:
 | **branch-name / branch-name** | `branch-name.yml` | The branch matches the pattern below. A branch can't be renamed on an open PR: push to a new branch and open a new PR. |
 | The repo's CI job | `ci.yml` | See below. |
 
-`pr-checks.yml`, `branch-name.yml` and `security.yml` in each repo only call the shared versions in [Blob_infra](https://github.com/Blob-org/Blob_infra#shared-workflows), pinned by commit SHA with the release in a comment (`@<sha> # v1.1.0`). To change a check, change it there and tag a release; Dependabot then opens a PR in each repo to move the pin, on its weekly run once the release is 14 days old (its cooldown). For an urgent fix, update the pins by hand. A called job's check name has the caller's job in front, which is why the names above read `pr-checks / labels`.
+`pr-checks.yml`, `branch-name.yml`, `security.yml` and `static-analysis.yml` in each repo only call the shared versions in [Blob_infra](https://github.com/Blob-org/Blob_infra#shared-workflows), pinned by commit SHA with the release in a comment (`@<sha> # v1.1.0`). To change a check, change it there and tag a release; Dependabot then opens a PR in each repo to move the pin, on its weekly run once the release is 14 days old (its cooldown). For an urgent fix, update the pins by hand. A called job's check name has the caller's job in front, which is why the names above read `pr-checks / labels`.
 
 The branch-name pattern:
 
@@ -46,6 +46,8 @@ The branch-name pattern:
 | Blob_observability | **Validate, smoke test** | `scripts/validate.sh`, then `scripts/smoke.sh --down` (starts the stack and checks a log line reaches Loki) |
 | Blob_docs | **Build** | `./scripts/fetch-openapi.sh`, `mkdocs build --strict`, markdownlint |
 | Blob_e2e | **Lint, typecheck, test** | `bunx biome ci .`, `bun run typecheck`, `bun run test` (the dashboard and script unit tests), `bunx playwright test --list`, and the review-gate hook tests |
+
+Every repo also runs **static analysis** (`static-analysis.yml`): Semgrep's security rules, and actionlint, shellcheck, hadolint and Trivy misconfiguration checks for the files it has. [What runs where, and how to accept a finding](https://github.com/Blob-org/Blob_infra#what-static-analysis-runs-where).
 
 Blob_e2e also runs **E2E** (`e2e.yml`) on every Blob_e2e PR: it starts all four services and runs the whole Playwright suite. Treat it as advisory: a red run can come from a service's `main` rather than the PR. See [End-to-end tests](testing/end-to-end.md).
 
