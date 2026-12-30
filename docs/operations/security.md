@@ -76,10 +76,13 @@ What the system already does to protect users and data, and what's still needed 
 | Lockfiles installed with `--frozen-lockfile`; base images pinned to a version | Done | Every `Dockerfile` and `ci.yml` |
 | Dependabot for Bun, Docker, pip, compose and GitHub Actions, skipping releases younger than 14 days | Done | `.github/dependabot.yml` in every repo |
 | CodeQL code scanning (TypeScript and the workflow files), on PRs, `main` and weekly | Done | `security.yml` in every repo, calling the shared workflow in Blob_infra. Findings: each repo's **Security → Code scanning**. |
+| Semgrep security rules (TypeScript, workflows, Dockerfiles, compose, Terraform) | Done | `static-analysis.yml` in every repo, calling the shared workflow in Blob_infra. Includes Blob_e2e, where CodeQL is skipped because the repo is private. |
+| actionlint, shellcheck, hadolint and Trivy misconfiguration checks | Done | The same `static-analysis.yml`. Accepted findings carry their reason in a comment. |
+| Unhandled promises and unused code fail the lint and typecheck | Done | `biome.json` and `tsconfig.json` in every repo with TypeScript of its own |
 | gitleaks secret scanning of the whole git history | Done | `security.yml` in every repo |
 | `bun audit` fails on moderate or worse advisories | Done | `security.yml` in the four service repos. One dev-only advisory with no fix yet is ignored, with the reason given. |
 | Trivy scan of each Docker image fails on fixable HIGH or CRITICAL issues | Done | `security.yml` in the four service repos. Base images moved to `oven/bun:1.4.4-alpine`, and npm/yarn removed from the frontend's Node runtime. |
 | SBOM (CycloneDX) attached to every release | Done | `release.yml` in the four service repos |
-| Actions pinned to commit SHAs, scanner binaries pinned by hash | Done for `security.yml` and the release SBOM step | Older workflows still use version tags such as `actions/checkout@v4`. Dependabot keeps the pins current. |
-| Security checks required before merging | To do | Add `secrets`, `dependencies`, `codeql` and `image` to the branch protection rules once they've run green |
+| Actions pinned to commit SHAs, scanner binaries pinned by hash | Done | Every workflow; Semgrep fails on an unpinned action. Dependabot keeps the action pins current. Scanner versions are bumped by hand in Blob_infra. |
+| Security checks required before merging | To do | Add `static-analysis / semgrep`, `static-analysis / config-lint`, and the `security / …` jobs to the branch protection rules once they've run green |
 | `main` protected; PRs need passing checks | Done | Branch protection. See [Contributing](../contributing.md). |
